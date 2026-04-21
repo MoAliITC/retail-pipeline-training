@@ -1,0 +1,99 @@
+// Day 5 - Jenkins declarative pipeline for dbt -> Snowflake CI/CD.
+//
+// Strategy:
+//   * Any branch        -> dbt deps + compile + build against CI schema + test.
+//   * main branch only  -> additionally deploy (dbt run) against PROD schema.
+//
+// Secrets expected in Jenkins (Manage Jenkins -> Credentials):
+//   - snowflake-account   (Secret text)
+//   - snowflake-user      (Secret text)
+//   - snowflake-password  (Secret text)
+
+pipeline {
+    agent {
+        docker {
+            image 'ghcr.io/dbt-labs/dbt-snowflake:1.7.latest'
+            args  '-u root:root'
+        }
+    }
+
+    options {
+        timestamps()
+        timeout(time: 30, unit: 'MINUTES')
+        disableConcurrentBuilds()
+    }
+
+    environment {
+        DBT_PROFILES_DIR = "${env.WORKSPACE}/dbt_retail"
+        BRANCH_NAME      = "${env.BRANCH_NAME ?: 'local'}"
+    }
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('dbt deps') {
+            steps {
+                dir('dbt_retail') {
+                    sh 'dbt deps'
+                }
+            }
+        }
+
+        stage('CI build (ephemeral schema)') {
+            when { not { branch 'main' } }
+            steps {
+                withCredentials([
+                    string(credentialsId: 'snowflake-account',  variable: 'SNOWFLAKE_ACCOUNT'),
+                    string(credentialsId: 'snowflake-user',     variable: 'SNOWFLAKE_USER'),
+                    string(credentialsId: 'snowflake-password', variable: 'SNOWFLAKE_PASSWORD'),
+                ]) {
+                    dir('dbt_retail') {
+                        sh 'dbt build --target ci --fail-fast'
+                    }
+                }
+            }
+            post {
+                always {
+                    // Clean up the CI schema after the build (best effort).
+                    withCredentials([
+                        string(credentialsId: 'snowflake-account',  variable: 'SNOWFLAKE_ACCOUNT'),
+                        string(credentialsId: 'snowflake-user',     variable: 'SNOWFLAKE_USER'),
+                        string(credentialsId: 'snowflake-password', variable: 'SNOWFLAKE_PASSWORD'),
+                    ]) {
+                        dir('dbt_retail') {
+                            sh '''
+                                dbt run-operation drop_ci_schema --target ci || true
+                            '''
+                        }
+                    }
+                }
+            }
+        }
+
+        stage('Deploy to PROD') {
+            when { branch 'main' }
+            steps {
+                withCredentials([
+                    string(credentialsId: 'snowflake-account',  variable: 'SNOWFLAKE_ACCOUNT'),
+                    string(credentialsId: 'snowflake-user',     variable: 'SNOWFLAKE_USER'),
+                    string(credentialsId: 'snowflake-password', variable: 'SNOWFLAKE_PASSWORD'),
+                ]) {
+                    dir('dbt_retail') {
+                        sh 'dbt run  --target prod'
+                        sh 'dbt test --target prod'
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        success { echo "✅ Pipeline succeeded on branch ${env.BRANCH_NAME}" }
+        failure { echo "❌ Pipeline FAILED on branch ${env.BRANCH_NAME}" }
+    }
+}

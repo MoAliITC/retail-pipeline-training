@@ -1,0 +1,16 @@
+# dbt
+dbt_retail/target/
+dbt_retail/dbt_packages/
+dbt_retail/logs/
+dbt_retail/.user.yml
+profiles.yml
+
+# Airflow
+airflow/logs/
+airflow/plugins/
+__pycache__/
+*.pyc
+
+# OS
+.DS_Store
+Thumbs.db

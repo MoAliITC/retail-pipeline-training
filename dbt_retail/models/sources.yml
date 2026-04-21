@@ -1,0 +1,37 @@
+version: 2
+
+sources:
+  - name: raw
+    description: "Raw landing zone - 1:1 copy of source systems."
+    database: RETAIL_DB
+    schema: RAW
+    tables:
+      - name: customers
+        description: "One row per registered customer."
+        columns:
+          - name: customer_id
+            tests: [not_null, unique]
+      - name: products
+        description: "Product catalog."
+        columns:
+          - name: product_id
+            tests: [not_null, unique]
+      - name: orders
+        description: "Order line items. Grain: one row per order."
+        loaded_at_field: _loaded_at
+        freshness:
+          warn_after:  {count: 24, period: hour}
+          error_after: {count: 48, period: hour}
+        columns:
+          - name: order_id
+            tests: [not_null, unique]
+          - name: customer_id
+            tests:
+              - relationships:
+                  to: source('raw', 'customers')
+                  field: customer_id
+          - name: product_id
+            tests:
+              - relationships:
+                  to: source('raw', 'products')
+                  field: product_id

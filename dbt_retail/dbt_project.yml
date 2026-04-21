@@ -1,0 +1,28 @@
+name: 'retail_analytics'
+version: '1.0.0'
+config-version: 2
+
+profile: 'retail_analytics'
+
+model-paths:   ["models"]
+seed-paths:    ["seeds"]
+macro-paths:   ["macros"]
+test-paths:    ["tests"]
+snapshot-paths:["snapshots"]
+target-path:   "target"
+clean-targets: ["target", "dbt_packages"]
+
+# Default materialization per folder.
+models:
+  retail_analytics:
+    staging:
+      +materialized: view
+      +schema: staging        # will resolve to RETAIL_DB.STAGING
+    marts:
+      +materialized: table
+      +schema: marts          # will resolve to RETAIL_DB.MARTS
+
+vars:
+  # Used by dim_date to control the date range.
+  dim_date_start: '2024-01-01'
+  dim_date_end:   '2026-12-31'

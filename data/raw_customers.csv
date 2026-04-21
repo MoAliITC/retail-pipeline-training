@@ -1,0 +1,11 @@
+customer_id,first_name,last_name,email,country,signup_date
+1,John,Smith,john.smith@example.com,USA,2024-01-15
+2,Maria,Garcia,maria.g@example.com,Spain,2024-02-03
+3,Ahmed,Khan,ahmed.khan@example.com,Pakistan,2024-02-20
+4,Li,Wei,li.wei@example.com,China,2024-03-11
+5,Emma,Brown,emma.brown@example.com,UK,2024-04-02
+6,Carlos,Rodriguez,carlos.r@example.com,Mexico,2024-05-18
+7,Sophie,Martin,sophie.m@example.com,France,2024-06-07
+8,Raj,Patel,raj.patel@example.com,India,2024-07-22
+9,Yuki,Tanaka,yuki.t@example.com,Japan,2024-08-14
+10,Anna,Mueller,anna.m@example.com,Germany,2024-09-30

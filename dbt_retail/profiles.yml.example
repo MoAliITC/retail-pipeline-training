@@ -1,0 +1,41 @@
+# Copy this file to ~/.dbt/profiles.yml and fill in your Snowflake details.
+# Do NOT commit your real profiles.yml to git.
+
+retail_analytics:
+  target: dev
+  outputs:
+    dev:
+      type: snowflake
+      account: <your_account>.<region>   # e.g. xy12345.us-east-1
+      user: <your_user>
+      password: <your_password>          # or use key-pair / SSO
+      role: TRANSFORMER
+      warehouse: RETAIL_WH
+      database: RETAIL_DB
+      schema: DEV                        # dev target -> RETAIL_DB.DEV_STAGING / DEV_MARTS
+      threads: 4
+      client_session_keep_alive: False
+
+    # CI target used by Jenkins for PR builds (isolated schema).
+    ci:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user:    "{{ env_var('SNOWFLAKE_USER') }}"
+      password:"{{ env_var('SNOWFLAKE_PASSWORD') }}"
+      role: TRANSFORMER
+      warehouse: RETAIL_WH
+      database: RETAIL_DB
+      schema: "CI_{{ env_var('BRANCH_NAME', 'local') | replace('/', '_') }}"
+      threads: 4
+
+    # Prod target used by Jenkins on merges to main.
+    prod:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user:    "{{ env_var('SNOWFLAKE_USER') }}"
+      password:"{{ env_var('SNOWFLAKE_PASSWORD') }}"
+      role: TRANSFORMER
+      warehouse: RETAIL_WH
+      database: RETAIL_DB
+      schema: PROD
+      threads: 8
